@@ -146,6 +146,10 @@ void RegisterSkillVariables(void)
 	RegisterCvar(FB_CVAR_MOVEMENT_DMM4WIGGLETOGGLE);
 	RegisterCvar(FB_CVAR_COMBATJUMP_CHANCE);
 	RegisterCvar(FB_CVAR_MISSILEDODGE_TIME);
+	RegisterCvar(FB_CVAR_AIM_TURNSPEED);
+	RegisterCvar(FB_CVAR_AIM_TURNEASE);
+	RegisterCvar(FB_CVAR_BUNNYHOP);
+	RegisterCvar(FB_CVAR_BUNNYHOP_SPEED);
 
 	RegisterCvar(FB_CVAR_DISTANCEERROR);
 	RegisterCvar(FB_CVAR_PAIN_VOLATILITY_INCREASE);
@@ -176,6 +180,10 @@ void setSkillAttributes(int skill, int aimskill) {
 	cvar_fset(FB_CVAR_PITCH_MULTIPLIER, RangeOverSkill(aimskill, 4, 2));
 	cvar_fset(FB_CVAR_PITCH_SCALE, RangeOverSkill(aimskill, 5, 2));
 
+	// a player's flick and how closely they keep up with a moving target
+	cvar_fset(FB_CVAR_AIM_TURNSPEED, RangeOverSkill(aimskill, 540, 1440));
+	cvar_fset(FB_CVAR_AIM_TURNEASE, RangeOverSkill(aimskill, 10, 24));
+
 	cvar_fset(FB_CVAR_ATTACK_RESPAWNS, skill >= 15 ? 1 : 0);
 	cvar_fset(FB_CVAR_REACTION_TIME, RangeOverSkill(skill, 0.75f, 0.3f));
 	cvar_fset(FB_CVAR_REACTION_MOVETIME, RangeOverSkill(skill, 0.3f, 0.1f));
@@ -202,6 +210,8 @@ void setSkillAttributes(int skill, int aimskill) {
 	cvar_fset(FB_CVAR_MOVEMENT_WIGGLEFRAMES, RangeOverSkill(skill, 30, 20));
 	cvar_fset(FB_CVAR_COMBATJUMP_CHANCE, RangeOverSkill(skill, 0.03f, 0.1f));
 	cvar_fset(FB_CVAR_MISSILEDODGE_TIME, RangeOverSkill(skill, 1.0f, 0.5f));
+	cvar_fset(FB_CVAR_BUNNYHOP, skill >= 5 ? RangeOverSkill(skill, 0.0f, 1.0f) : 0);
+	cvar_fset(FB_CVAR_BUNNYHOP_SPEED, RangeOverSkill(skill, 380, 560));
 }
 
 void setSkillAttributesEasySkillMode(int skill, int aimskill) {
@@ -226,6 +236,10 @@ void setSkillAttributesEasySkillMode(int skill, int aimskill) {
 	cvar_fset(FB_CVAR_PITCH_MAX_ERROR, RangeOverSkill(aimskill, 6, 3));
 	cvar_fset(FB_CVAR_PITCH_MULTIPLIER, RangeOverSkill(aimskill, 5, 2));
 	cvar_fset(FB_CVAR_PITCH_SCALE, RangeOverSkill(aimskill, 7, 2));
+
+	// a player's flick and how closely they keep up with a moving target
+	cvar_fset(FB_CVAR_AIM_TURNSPEED, RangeOverSkill(aimskill, 360, 1440));
+	cvar_fset(FB_CVAR_AIM_TURNEASE, RangeOverSkill(aimskill, 7, 24));
 
 	cvar_fset(FB_CVAR_ATTACK_RESPAWNS, skill >= 15 ? 1 : 0);
 	cvar_fset(FB_CVAR_REACTION_TIME, RangeOverSkill(skill, 1.5f, 0.3f));
@@ -254,6 +268,8 @@ void setSkillAttributesEasySkillMode(int skill, int aimskill) {
 	cvar_fset(FB_CVAR_MOVEMENT_WIGGLEFRAMES, RangeOverSkill(skill, 30, 20));
 	cvar_fset(FB_CVAR_COMBATJUMP_CHANCE, RangeOverSkill(skill, 0.0f, 0.1f));
 	cvar_fset(FB_CVAR_MISSILEDODGE_TIME, RangeOverSkill(skill, 1.0f, 0.5f));
+	cvar_fset(FB_CVAR_BUNNYHOP, skill >= 5 ? RangeOverSkill(skill, 0.0f, 1.0f) : 0);
+	cvar_fset(FB_CVAR_BUNNYHOP_SPEED, RangeOverSkill(skill, 380, 560));
 }
 
 qbool SetAttributesBasedOnSkill(int skill)
@@ -354,6 +370,10 @@ void SetAttribs(gedict_t *self, qbool customised)
 	self->fb.skill.wiggle_toggle = bound(0, cvar(FB_CVAR_MOVEMENT_DMM4WIGGLETOGGLE), 1.0f);
 	self->fb.skill.combat_jump_chance = bound(0, cvar(FB_CVAR_COMBATJUMP_CHANCE), 1.0f);
 	self->fb.skill.missile_dodge_time = bound(0, cvar(FB_CVAR_MISSILEDODGE_TIME), 1.5f);
+	self->fb.skill.aim_turn_speed = bound(0, cvar(FB_CVAR_AIM_TURNSPEED), 3600);
+	self->fb.skill.aim_turn_ease = bound(0, cvar(FB_CVAR_AIM_TURNEASE), 100);
+	self->fb.skill.bunnyhop = bound(0, cvar(FB_CVAR_BUNNYHOP), 1.0f);
+	self->fb.skill.bunnyhop_speed = bound(320, cvar(FB_CVAR_BUNNYHOP_SPEED), 800);
 
 	self->fb.skill.customised = customised;
 }

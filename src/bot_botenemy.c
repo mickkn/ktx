@@ -158,7 +158,20 @@ qbool BotsPickBestEnemy(gedict_t *self)
 	float predict_dist = 600;
 	gedict_t *test_enemy;
 	int old_enemy = self->s.v.enemy;
-	qbool team_game = isTeam();
+	qbool team_game = isTeam() || isCTF();
+
+	if (isCTF() && (self->fb.ctf_defender || (self->ctf_flag & CTF_FLAG)))
+	{
+		enemy_ = BotCTFCarrier(self);
+		if (enemy_)
+		{
+			self->fb.enemy_time = g_globalvars.time + 0.25;
+			self->s.v.enemy = NUM_FOR_EDICT(enemy_);
+			self->fb.enemy_dist = VectorDistance(self->s.v.origin, enemy_->s.v.origin);
+
+			return self->s.v.enemy != old_enemy;
+		}
+	}
 
 	for (test_enemy = world; (test_enemy = find_plr(test_enemy));)
 	{

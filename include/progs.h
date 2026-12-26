@@ -542,6 +542,10 @@ typedef struct fb_botskill_s {
 	qbool wiggle_run_dmm4;					// if set, wiggle run on dmm4 (and up)
 	int wiggle_run_limit;					// number of frames until bot will switch strafe direction
 	float wiggle_toggle;					// % chance of switching direction when being hit
+	float aim_turn_speed;					// view turn limit, deg/s (0: none)
+	float aim_turn_ease;					// gap to a player closed a second (0: snap)
+	float bunnyhop;							// 0...1 keenness to bunnyhop
+	float bunnyhop_speed;					// speed a hop stops gaining at
 } fb_botskill_t;
 
 // FIXME: Need to break this up into marker fields, client fields and entity fields
@@ -616,6 +620,7 @@ typedef struct fb_entvars_s {
 	//struct gedict_s* next;
 
 	// Goal evaluation
+	qbool ctf_defender;
 	struct gedict_s* best_goal;
 	float best_goal_score;
 	float saved_goal_desire;					// the desire for the current goal entity
@@ -682,6 +687,7 @@ typedef struct fb_entvars_s {
 	float dir_speed;							// the magnitude of vector the bot wants to move in
 	int wiggle_run_dir;							// when wiggle-running, going left or right
 	qbool wiggle_increasing;					// dictates direction, positive or negative
+	qbool bunnyhopping;						// hopped on from the last landing, see CheckBunnyHop()
 	vec3_t last_cmd_direction;					// the direction the bot did move in (scaled for speed)
 	float ledge_backup_time;
 

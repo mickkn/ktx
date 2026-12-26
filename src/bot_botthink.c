@@ -215,6 +215,12 @@ static void BotMoveTowardsLinkedMarker(gedict_t *self, vec3_t dir_move)
 	qbool curlJump = ((int)self->fb.path_state & BOTPATH_CURLJUMP_HINT);
 
 	VectorAdd(linked->s.v.absmin, linked->s.v.view_ofs, temp);
+	if (isCTF() && BotCTFIsFlag(linked))
+	{
+		VectorCopy(linked->s.v.origin, temp);
+		temp[2] += 24;
+	}
+
 	VectorSubtract(temp, self->s.v.origin, temp);
 	normalize(temp, dir_move);
 
@@ -472,6 +478,12 @@ void BotsThinkTime(gedict_t *self)
 			CheckCombatJump(self);
 			AMPHI2BotInLava();
 		}
+	}
+
+	// every frame: a hop has to go off on the frame the bot lands
+	if (self->isBot)
+	{
+		CheckBunnyHop(self);
 	}
 
 	if (self->isBot && FrogbotOptionEnabled(FB_OPTION_DEBUG_MOVEMENT))

@@ -247,6 +247,7 @@ gedict_t* ZonePathMarker(gedict_t *from_marker, gedict_t *to_marker, qbool path_
 // botweap.qc
 void FrogbotSetFirepower(gedict_t *self);
 void SelectWeapon(void);
+qbool bot_can_hurt_self(gedict_t *self);
 void SetFireButton(gedict_t *self, vec3_t rel_pos, float rel_dist);
 void FrogbotWeaponFiredEvent(gedict_t *self);
 void FindRocketExplosionPoint(vec3_t player_origin, vec3_t player_angles, vec3_t output,
@@ -266,11 +267,15 @@ void BotDamageInflictedEvent(gedict_t *attacker, gedict_t *targ);
 
 // botjump.qc
 void CheckCombatJump(gedict_t *self);
+void CheckBunnyHop(gedict_t *self);
 //void BotInLava(void);
 void BotPerformRocketJump(gedict_t *self);
 
 // botgoal.qc
 void UpdateGoal(gedict_t *self);
+gedict_t* BotCTFGoal(gedict_t *self);
+gedict_t* BotCTFCarrier(gedict_t *self);
+qbool BotCTFIsFlag(gedict_t *ent);
 
 // botpath.qc
 void ProcessNewLinkedMarker(gedict_t *self);
@@ -391,6 +396,11 @@ void SetMarker(gedict_t *client, gedict_t *marker);
 #define MIN_FROGBOT_SKILL      0
 #define MAX_FROGBOT_SKILL     20
 #define MAX_FROGBOT_AIM_SKILL 20
+
+#define FB_CVAR_AIM_TURNSPEED      "k_fbskill_aim_turnspeed"
+#define FB_CVAR_AIM_TURNEASE       "k_fbskill_aim_turnease"
+#define FB_CVAR_BUNNYHOP           "k_fbskill_bunnyhop"
+#define FB_CVAR_BUNNYHOP_SPEED     "k_fbskill_bunnyhop_speed"
 
 #define PASSINTVEC3(x) ((int)x[0]),((int)x[1]),((int)x[2])
 #define PASSINTVEC2(x) ((int)x[0]),((int)x[1])

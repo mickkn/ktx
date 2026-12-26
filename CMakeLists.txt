@@ -9,6 +9,7 @@ set(CMAKE_COLOR_DIAGNOSTICS ON)
 
 # CMake option for bot support, we check it below and add C preprocessor directive if required.
 option(BOT_SUPPORT "Build with bot support" ON)
+option(BOT_TESTS "Build CTF bot goal tests" OFF)
 # Option for FTE extensions. We also have some basic support for FTE which does not controlled by this setting.
 # This is en example and extensions unused for now, so its turned off by default. Also turning it ON makes binary incompatibe with MVDSV.
 option(FTESV "Build with FTE extensions support" OFF)
@@ -59,6 +60,7 @@ set(SRC_COMMON
 	"${DIR_SRC}/bot_botweap.c"
 	"${DIR_SRC}/bot_client.c"
 	"${DIR_SRC}/bot_commands.c"
+	"${DIR_SRC}/bot_ctf.c"
 	"${DIR_SRC}/bot_items.c"
 	"${DIR_SRC}/bot_load.c"
 	"${DIR_SRC}/bot_loadmap.c"
@@ -221,6 +223,14 @@ else()
 	target_link_libraries(${PROJECT_NAME} PRIVATE m) # Link with libm.
 endif()
 
+if(BOT_SUPPORT AND BOT_TESTS)
+	enable_testing()
+	add_executable(bot_ctf_test tools/tests/bot_ctf_test.c src/bot_ctf.c)
+	set_target_properties(bot_ctf_test PROPERTIES C_STANDARD 17 C_STANDARD_REQUIRED ON)
+	target_include_directories(bot_ctf_test PRIVATE include)
+	target_compile_definitions(bot_ctf_test PRIVATE BOT_SUPPORT=1)
+	add_test(NAME bot_ctf_goals COMMAND bot_ctf_test)
+endif()
 
 # Build QVM tools if needed.
 find_program(Q3ASM q3asm)

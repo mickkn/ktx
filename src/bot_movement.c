@@ -175,14 +175,15 @@ static qbool CurlJumpBrake(gedict_t *self, vec3_t velocity, vec3_t dir_command)
 }
 
 // Points dir_command, which starts out as dir_move_, where the bot speeds up most toward dir_move_
-static void ApplyPhysics(gedict_t *self, vec3_t dir_command)
+//   (takeoff: the bot jumps this frame, which leaves the ground before friction, as in the air)
+static void ApplyPhysics(gedict_t *self, vec3_t dir_command, qbool takeoff)
 {
 	float drop = 0;
 	vec3_t expected_velocity;
 	float vel_length = 0;
 	float hor_speed_squared;
 	float movement_skill = bound(0, self->fb.skill.movement, 1.0);
-	qbool onGround = (int)self->s.v.flags & FL_ONGROUND;
+	qbool onGround = ((int)self->s.v.flags & FL_ONGROUND) && (false == takeoff);
 
 	// Just perform the move if we're backing away
 	if (FUTURE(arrow_time2))
@@ -263,6 +264,14 @@ static void ApplyPhysics(gedict_t *self, vec3_t dir_command)
 			return;
 		}
 
+		// a hopping bot holds its speed past bunnyhop_speed, but steers on toward dir_move_
+		if ((false != self->fb.bunnyhopping) && (false == onGround)
+				&& (hor_speed_squared
+						> self->fb.skill.bunnyhop_speed * self->fb.skill.bunnyhop_speed))
+		{
+			return;
+		}
+
 		if ((self->fb.path_state & BOTPATH_CURLJUMP_HINT) && !onGround && self->fb.linked_marker
 				&& CurlJumpBrake(self, expected_velocity, dir_command))
 		{
@@ -339,9 +348,9 @@ static void ApplyPhysics(gedict_t *self, vec3_t dir_command)
 				RotatePointAroundVector(proposed_dir, up_vector, current_direction, rotation);
 
 				// Calculate what mvdsv will do (roughly)
-				PM_Accelerate(expected_velocity, (int)self->s.v.flags & FL_ONGROUND, proposed_dir,
+				PM_Accelerate(expected_velocity, onGround, proposed_dir,
 								vel_after_rot, false);
-				PM_Accelerate(expected_velocity, (int)self->s.v.flags & FL_ONGROUND,
+				PM_Accelerate(expected_velocity, onGround,
 								current_direction, vel_std, false);
 
 				// Only rotate if 'better' than moving normally
@@ -353,13 +362,13 @@ static void ApplyPhysics(gedict_t *self, vec3_t dir_command)
 					VectorCopy(proposed_dir, dir_command);
 					if (self->fb.debug_path)
 					{
-						PM_Accelerate(expected_velocity, (int)self->s.v.flags & FL_ONGROUND,
+						PM_Accelerate(expected_velocity, onGround,
 										proposed_dir, vel_after_rot, true);
 					}
 				}
 				else if (self->fb.debug_path)
 				{
-					PM_Accelerate(expected_velocity, (int)self->s.v.flags & FL_ONGROUND,
+					PM_Accelerate(expected_velocity, onGround,
 									current_direction, vel_std, true);
 				}
 			}
@@ -475,6 +484,81 @@ static void BestJumpingDirection(gedict_t *self, vec3_t dir_command)
 	RotatePointAroundVector(dir_command, g_globalvars.v_up, g_globalvars.v_forward, avg_angle);
 }
 
+/**
+ * @brief Wraps an angle difference into -180...180.
+ *
+ * @param angle the difference, in degrees
+ * @return the same turn, the short way round
+ */
+static float bot_angle_diff(float angle)
+{
+	angle = anglemod(angle);
+
+	return (angle > 180) ? (angle - 360) : angle;
+}
+
+/**
+ * @brief Whether the view has to go where desired_angle says this frame, with no turn limit.
+ *
+ * A rocket or lava jump fires on the frame it sets its angles, and a dead bot or an
+ * intermission has nothing to look at.
+ *
+ * @param self the bot
+ * @return true if the view snaps to desired_angle
+ */
+static qbool bot_view_snaps(gedict_t *self)
+{
+	qbool rj_firing = (false != self->fb.firing)
+			&& (0 != (self->fb.path_state & BOTPATH_RJ_IN_PROGRESS));
+
+	return ISDEAD(self) || (false != intermission_running) || (false != self->fb.rocketJumping)
+			|| rj_firing || (0 != self->fb.lavaJumpState) || (0 != (self->fb.state & HURT_SELF));
+}
+
+/**
+ * @brief Turns the view from where it is toward desired_angle, as a player moves the mouse.
+ *
+ * The view turns no faster than aim_turn_speed, so a bot flicks onto a player rather than
+ * snapping to them in one frame.  On a player it closes aim_turn_ease of the gap a second,
+ * so it trails a target that moves across it, as a player's aim does.  The fire logic
+ * compares desired_angle against the view the server holds, so the bot holds fire until its
+ * view has come round.
+ *
+ * @param self the bot
+ * @param view set to the angles to send
+ */
+static void bot_turn_view(gedict_t *self, vec3_t view)
+{
+	float frametime = g_globalvars.frametime;
+	float max_step = self->fb.skill.aim_turn_speed * frametime;
+	float ease = min(1, self->fb.skill.aim_turn_ease * frametime);
+	qbool tracking = (NULL != self->fb.look_object) && (ctPlayer == self->fb.look_object->ct);
+	int i;
+
+	VectorCopy(self->fb.desired_angle, view);
+	if (bot_view_snaps(self))
+	{
+		return;
+	}
+
+	for (i = PITCH; i <= YAW; ++i)
+	{
+		float step = bot_angle_diff(self->fb.desired_angle[i] - self->s.v.v_angle[i]);
+
+		if (tracking && (ease > 0))
+		{
+			step *= ease;
+		}
+
+		if (max_step > 0)
+		{
+			step = bound(-max_step, step, max_step);
+		}
+
+		view[i] = self->s.v.v_angle[i] + step;
+	}
+}
+
 void BotSetCommand(gedict_t *self)
 {
 	extern float last_frame_time;
@@ -486,6 +570,7 @@ void BotSetCommand(gedict_t *self)
 	qbool firing;
 	vec3_t direction;
 	vec3_t dir_command;
+	vec3_t view;
 
 	BotPerformRocketJump(self);
 
@@ -515,7 +600,8 @@ void BotSetCommand(gedict_t *self)
 	VectorNormalize(self->fb.dir_move_);
 	VectorScale(self->fb.dir_move_, sv_maxspeed, self->fb.last_cmd_direction);
 
-	trap_makevectors(self->fb.desired_angle);
+	bot_turn_view(self, view);
+	trap_makevectors(view);
 
 	// During intermission, always do nothing and leave humans to change level
 	if (intermission_running)
@@ -555,13 +641,13 @@ void BotSetCommand(gedict_t *self)
 		// leave dir_move_ alone: bots in the air only set it every 0.15s, and each frame would turn
 		//   further from it
 		VectorCopy(self->fb.dir_move_, dir_command);
-		if (jumping && ((int)self->s.v.flags & FL_ONGROUND))
+		if (jumping && ((int)self->s.v.flags & FL_ONGROUND) && (false == self->fb.bunnyhopping))
 		{
 			BestJumpingDirection(self, dir_command);
 		}
 		else
 		{
-			ApplyPhysics(self, dir_command);
+			ApplyPhysics(self, dir_command, jumping && ((int)self->s.v.flags & FL_ONGROUND));
 		}
 
 		if (self->s.v.waterlevel <= 1)
@@ -615,7 +701,8 @@ void BotSetCommand(gedict_t *self)
 
 	buttons |= (firing ? 1 : 0);
 	buttons |= (jumping ? 2 : 0);
-	trap_SetBotCMD(NUM_FOR_EDICT(self), cmd_msec, PASSVEC3(self->fb.desired_angle),
+	view[2] = 0;
+	trap_SetBotCMD(NUM_FOR_EDICT(self), cmd_msec, PASSVEC3(view),
 					PASSVEC3(direction), buttons, impulse);
 
 	self->fb.next_impulse = 0;

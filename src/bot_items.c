@@ -156,12 +156,10 @@ static float goal_armor2(gedict_t *self, gedict_t *other)
 	}
 	else
 	{
-		qbool low_armor = (qbool)(self->fb.total_armor <= 100 && self->s.v.health >= 50);
-		qbool has_rl = (qbool)(((int)self->s.v.items & IT_ROCKET_LAUNCHER)
-				&& self->s.v.ammo_rockets);
-		qbool has_quad = (qbool)(self->super_damage_finished <= g_globalvars.time);
+		qbool low_armor = (qbool)(self->fb.total_armor <= 100);
 
-		if (low_armor && has_rl && has_quad)
+		// the bot can knock its own armor down to take this one, and keep it from the enemy
+		if (low_armor && bot_can_hurt_self(self))
 		{
 			return (self->fb.virtual_enemy ? self->fb.virtual_enemy->fb.desire_armor2 : 0);
 		}
@@ -179,12 +177,8 @@ static float goal_armorInv(gedict_t *self, gedict_t *other)
 	}
 	else
 	{
-		qbool has_rl = (qbool)(((int)self->s.v.items & IT_ROCKET_LAUNCHER)
-				&& (self->s.v.ammo_rockets));
-		qbool has_quad = (qbool)(self->super_damage_finished <= g_globalvars.time);
-		qbool ok_health = (qbool)(self->s.v.health >= 50);
-
-		if (has_rl && has_quad && ok_health)
+		// full on red: the bot can knock its own armor down to take it, and keep it from the enemy
+		if (bot_can_hurt_self(self))
 		{
 			return (self->fb.virtual_enemy ? self->fb.virtual_enemy->fb.desire_armorInv : 0);
 		}
@@ -559,6 +553,51 @@ static void fb_armor_taken(gedict_t *item, gedict_t *player)
 	item->s.v.solid = SOLID_TRIGGER;
 }
 
+/**
+ * @brief How much the bot's enemy wants an armor, so the bot knows whether to deny it.
+ *
+ * A dead enemy counts too: it comes back with no armor at all.
+ *
+ * @param item the armor
+ * @param player the bot
+ * @return the enemy's desire for an armor of the item's kind, 0 with no enemy
+ */
+static float enemy_armor_desire(gedict_t *item, gedict_t *player)
+{
+	gedict_t *enemy_ptr = player->fb.virtual_enemy;
+
+	if (NULL == enemy_ptr)
+	{
+		return 0;
+	}
+
+	if (item->fb.desire == goal_armorInv)
+	{
+		return enemy_ptr->fb.desire_armorInv;
+	}
+
+	return (item->fb.desire == goal_armor2) ? enemy_ptr->fb.desire_armor2 : 0;
+}
+
+/**
+ * @brief Whether one rocket at the bot's feet leaves it with less armor than the item gives.
+ *
+ * The splash of a rocket into the floor at the bot's feet does some 50 damage to the bot, of
+ * which its armor takes armortype.  Without this a bot on red armor would go on shooting its
+ * feet over a yellow armor it can never take.
+ *
+ * @param item the armor
+ * @param player the bot
+ * @return true if the bot could take the armor after the hit
+ */
+static qbool self_hit_takes_armor(gedict_t *item, gedict_t *player)
+{
+	float armor_type = player->s.v.armortype;
+	float armor_left = max(0, player->s.v.armorvalue - ceil(armor_type * 50));
+
+	return (armor_type * armor_left) < item->fb.total_armor;
+}
+
 static qbool fb_armor_touch(gedict_t *item, gedict_t *player)
 {
 	if (IsMarkerFrame())
@@ -571,16 +610,16 @@ static qbool fb_armor_touch(gedict_t *item, gedict_t *player)
 		return true;
 	}
 
-	// allow the bot to hurt themselves to pickup armor
+	// allow the bot to hurt themselves to pickup armor, and so keep it from the enemy
 	if (player->isBot && player->s.v.takedamage)
 	{
 		qbool have_more_armor = player->fb.total_armor >= item->fb.total_armor;
-		qbool want_armor = player->s.v.goalentity == NUM_FOR_EDICT(item);
-		qbool has_rl = ((int)player->s.v.items & IT_ROCKET_LAUNCHER)
-				&& player->s.v.ammo_rockets > 0;
+		qbool want_armor = (player->s.v.goalentity == NUM_FOR_EDICT(item))
+				|| (enemy_armor_desire(item, player) > 0);
 		qbool targetting_player = player->fb.look_object && player->fb.look_object->ct == ctPlayer;
 
-		if (want_armor && have_more_armor && has_rl && IsMarkerFrame() && !targetting_player
+		if (want_armor && have_more_armor && self_hit_takes_armor(item, player)
+				&& bot_can_hurt_self(player) && IsMarkerFrame() && !targetting_player
 				&& !player->fb.firing)
 		{
 			player->fb.state |= HURT_SELF;

@@ -519,6 +519,28 @@ static qbool MidairAimLogic(gedict_t *self, float rel_dist)
 	return false;
 }
 
+/**
+ * @brief Whether a rocket at the bot's own feet would cost it a little armor and nothing worse.
+ *
+ * Used to knock the bot's armor under that of an armor it stands on, so that it takes the
+ * armor again and keeps it from the enemy.  No self-damage under a pentagram or in teamplay
+ * 1 and 5, and a quad would make the hit far from minor.
+ *
+ * @param self the bot
+ * @return true if the bot has a rocket to fire and health to spare for the splash
+ */
+qbool bot_can_hurt_self(gedict_t *self)
+{
+	qbool has_rl = (0 != ((int)self->s.v.items & IT_ROCKET_LAUNCHER))
+			&& (self->s.v.ammo_rockets > 0);
+	qbool has_pent = (0 != ((int)self->s.v.items & IT_INVULNERABILITY));
+	qbool has_quad = (self->super_damage_finished > g_globalvars.time);
+
+	// with 200 red armor the splash takes some 40 armor and only some 10 health
+	return has_rl && (false == has_pent) && (false == has_quad) && (teamplay != 1)
+			&& (teamplay != 5) && (self->s.v.health >= 50) && (0 == cvar("k_midair"));
+}
+
 static qbool HurtSelfLogic(gedict_t *self)
 {
 	// If we want to grab an armour to stop player getting it...
@@ -943,9 +965,7 @@ void SelectWeapon(void)
 
 	if (self->fb.state & HURT_SELF)
 	{
-		qbool has_rl = self->s.v.ammo_rockets && ((int)self->s.v.items & IT_ROCKET_LAUNCHER);
-
-		if (has_rl && (self->s.v.health >= 60) && (self->super_damage_finished <= g_globalvars.time))
+		if (bot_can_hurt_self(self))
 		{
 			self->fb.desired_weapon_impulse = 7;
 

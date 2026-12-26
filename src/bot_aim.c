@@ -33,10 +33,10 @@ static void BotSetDesiredAngles(gedict_t *self, vec3_t rel_pos)
 		self->fb.desired_angle[0] = 0 - self->fb.desired_angle[0];
 	}
 
-	// FIXME
+	// a rocket into the floor at the bot's feet: a pitch of 180 would point it level and behind
 	if (self->fb.state & HURT_SELF)
 	{
-		self->fb.desired_angle[0] = 180;
+		self->fb.desired_angle[PITCH] = 80;
 	}
 
 	if (FrogbotOptionEnabled(FB_OPTION_DEBUG_MOVEMENT))

@@ -248,7 +248,7 @@ static void BuildTeamList(void)
 		int topColor, bottomColor;
 		team_t *team = NULL;
 
-		if (strnull(t))
+		if (strnull(t) || (isCTF() && strneq(t, "red") && strneq(t, "blue")))
 		{
 			continue;
 		}
@@ -277,10 +277,21 @@ static void BuildTeamList(void)
 	AddTeamToList(&foundTeams, "green", 3, 3);
 }
 
-void FrogbotsAddbot(int skill_level, const char *specificteam, qbool error_messages)
+static void FrogbotsAddbotRole(int skill_level, const char *specificteam, qbool error_messages,
+								qbool defender)
 {
 	char skill_level_str[3];
 	int i;
+
+	if (isCTF() && specificteam[0] && strneq(specificteam, "red") && strneq(specificteam, "blue"))
+	{
+		if (error_messages)
+		{
+			G_sprint(self, PRINT_HIGH, "CTF bots must join red or blue\n");
+		}
+
+		return;
+	}
 
 	skill_level = bound(MIN_FROGBOT_SKILL, skill_level, MAX_FROGBOT_SKILL);
 	snprintf(skill_level_str, sizeof(skill_level_str), "%d", skill_level);
@@ -295,7 +306,7 @@ void FrogbotsAddbot(int skill_level, const char *specificteam, qbool error_messa
 			const char *teamName = specificteam;
 
 			customised_skill = SetAttributesBasedOnSkill(skill_level);
-			if (teamplay && !specificteam[0])
+			if ((teamplay || isCTF()) && !specificteam[0])
 			{
 				int team1Count, team2Count;
 				team_t *team;
@@ -335,6 +346,11 @@ void FrogbotsAddbot(int skill_level, const char *specificteam, qbool error_messa
 				bottomColor = tot_mode_enabled() ? 12 : i_rnd(0, 13);
 			}
 
+			if (isCTF())
+			{
+				topColor = bottomColor = streq(teamName, "red") ? 4 : 13;
+			}
+
 			entity = trap_AddBot(bots[i].name, bottomColor, topColor, "base");
 
 			if (entity == 0)
@@ -356,6 +372,7 @@ void FrogbotsAddbot(int skill_level, const char *specificteam, qbool error_messa
 			trap_SetBotUserInfo(entity, "team", teamName, 0);
 			G_bprint(2, "skill &cf00%d&r\n", self->fb.skill.skill_level);
 			SetAttribs(&g_edicts[entity], customised_skill);
+			g_edicts[entity].fb.ctf_defender = defender;
 			trap_SetBotUserInfo(entity, "k_nick", bots[i].name, 0);
 			trap_SetBotUserInfo(entity, "*skill", skill_level_str, SETUSERINFO_STAR);
 
@@ -369,9 +386,15 @@ void FrogbotsAddbot(int skill_level, const char *specificteam, qbool error_messa
 	}
 }
 
+void FrogbotsAddbot(int skill_level, const char *specificteam, qbool error_messages)
+{
+	FrogbotsAddbotRole(skill_level, specificteam, error_messages, false);
+}
+
 static void FrogbotsAddbot_f(void)
 {
 	int skill_level = FrogbotSkillLevel();
+	qbool defender = false;
 	char specificteam[10] =
 		{ 0 };
 
@@ -399,7 +422,22 @@ static void FrogbotsAddbot_f(void)
 		trap_CmdArgv(3, specificteam, sizeof(specificteam));
 	}
 
-	FrogbotsAddbot(skill_level, specificteam, true);
+	if (trap_CmdArgc() >= 5)
+	{
+		char role[16];
+
+		trap_CmdArgv(4, role, sizeof(role));
+		if (!isCTF() || (strneq(role, "attack") && strneq(role, "defend")))
+		{
+			G_sprint(self, PRINT_HIGH, "Usage: botcmd addbot <skill> <red|blue> <attack|defend> (CTF)\n");
+
+			return;
+		}
+
+		defender = streq(role, "defend");
+	}
+
+	FrogbotsAddbotRole(skill_level, specificteam, true, defender);
 }
 
 static void FrogbotsRemoveBot(bot_t *lastbot)
@@ -2325,7 +2363,7 @@ typedef struct frogbot_cmd_s
 static frogbot_cmd_t std_commands[] =
 	{
 		{ "skill", FrogbotsSetSkill, "Set skill level for next bot added" },
-		{ "addbot", FrogbotsAddbot_f, "Adds a bot. Skill & team optional" },
+		{ "addbot", FrogbotsAddbot_f, "Adds a bot: [skill] [team] [attack|defend (CTF)]" },
 		{ "fill", FrogbotsFillServer, "Fills the server (max 8 bots at a time)" },
 		{ "removebot", FrogbotsRemovebot_f, "Removes a single bot" },
 		{ "removeall", FrogbotsRemoveAll, "Removes all bots from server" },
@@ -2430,13 +2468,6 @@ void FrogbotsCommand(void)
 			if (isRACE())
 			{
 				G_sprint(self, PRINT_HIGH, "Cannot enable bots while in race mode\n");
-
-				return;
-			}
-
-			if (isCTF())
-			{
-				G_sprint(self, PRINT_HIGH, "Cannot enable bots while in CTF mode\n");
 
 				return;
 			}

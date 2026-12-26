@@ -151,6 +151,22 @@ static qbool WalkTowardsDroppedItem(gedict_t *self)
 {
 	gedict_t *goalentity_ = &g_edicts[self->s.v.goalentity];
 
+	if (isCTF() && BotCTFIsFlag(goalentity_))
+	{
+		if ((goalentity_->cnt == FLAG_AT_BASE || goalentity_->cnt == FLAG_DROPPED)
+				&& VisibleEntity(goalentity_))
+		{
+			SetLinkedMarker(self, goalentity_, "ProcNewLinked(ctf-flag)");
+			self->fb.path_state = 0;
+			self->fb.linked_marker_time = g_globalvars.time + 0.25;
+			self->fb.old_linked_marker = self->fb.touch_marker;
+
+			return true;
+		}
+
+		return false;
+	}
+
 	if (streq(goalentity_->classname, "backpack") && VisibleEntity(goalentity_))
 	{
 		SetLinkedMarker(self, goalentity_, "ProcNewLinked(backpack)");
@@ -242,6 +258,12 @@ void ProcessNewLinkedMarker(gedict_t *self)
 		return;
 	}
 
+	if (isCTF() && BotCTFIsFlag(goalentity_) && (goalentity_marker == self->fb.touch_marker)
+			&& WalkTowardsDroppedItem(self))
+	{
+		return;
+	}
+
 	if (self->fb.linked_marker == self->fb.touch_marker)
 	{
 		if (goalentity_ == self->fb.touch_marker)
@@ -327,7 +349,7 @@ void ProcessNewLinkedMarker(gedict_t *self)
 
 	// FIXME: have RL and weaker than enemy... set goal entity to marker on edge of zone that the bot can see?
 	//    Almost looks like this is picking a rocket-spam location?
-	if (g_random() < 0.5)
+	if (!isCTF() && (g_random() < 0.5))
 	{
 		qbool have_rl = HasItem(self, IT_ROCKET_LAUNCHER) && self->s.v.ammo_rockets;
 		gedict_t *enemy_ = &g_edicts[self->s.v.enemy];

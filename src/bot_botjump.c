@@ -458,4 +458,147 @@ void CheckCombatJump(gedict_t *self)
 	SetJumpFlag(self, (g_random() < self->fb.skill.combat_jump_chance), "CombatJump");
 }
 
+/**
+ * @brief Whether the path the bot is on leaves it free to bunnyhop.
+ *
+ * A path that asks for a ledge jump, a rocket jump, a curl jump, a door or careful footing
+ * (NO_DODGE) is left to the routing, as is anything standing on a lift or train.
+ *
+ * @param self the bot
+ * @return true if nothing about the path or the bot's state rules out a hop
+ */
+static qbool bunny_hop_path_allows(gedict_t *self)
+{
+	int blocking_paths = ROCKET_JUMP | JUMP_LEDGE | BOTPATH_CURLJUMP_HINT | WATERJUMP_
+			| DELIBERATE_BACKUP | DELIBERATE_AIR_WAIT_GROUND | BOTPATH_DOOR | BOTPATH_DOOR_CLOSED
+			| BOTPATH_RJ_IN_PROGRESS | NO_DODGE;
+
+	if ((0 != (self->fb.path_state & blocking_paths)) || (NULL == self->fb.linked_marker)
+			|| (NULL == self->fb.touch_marker))
+	{
+		return false;
+	}
+
+	if ((false != self->fb.rocketJumping) || (false != self->fb.be_quiet)
+			|| (false != self->fb.debug_path) || (0 != self->s.v.waterlevel))
+	{
+		return false;
+	}
+
+	return (FUTURE(arrow_time2) || FUTURE(min_move_time)) ? false
+			: (self->s.v.groundentity == EDICT_TO_PROG(world));
+}
+
+/**
+ * @brief Whether the bot runs fast enough, and in the direction it wants to go, to hop.
+ *
+ * @param self the bot
+ * @param hor_dir set to the bot's horizontal direction of travel
+ * @return the bot's horizontal speed if it suits a hop, 0 otherwise
+ */
+static float bunny_hop_speed_allows(gedict_t *self, vec3_t hor_dir)
+{
+	vec3_t want;
+	float speed;
+
+	VectorSet(hor_dir, self->s.v.velocity[0], self->s.v.velocity[1], 0);
+	speed = VectorNormalize(hor_dir);
+	VectorSet(want, self->fb.dir_move_[0], self->fb.dir_move_[1], 0);
+
+	if ((speed < (sv_maxspeed * 0.9f)) || (VectorNormalize(want) < 0.5f))
+	{
+		return 0;
+	}
+
+	// over a turn the bot would hop out wide of it: run it, as a player does
+	return (DotProduct(hor_dir, want) >= 0.85f) ? speed : 0;
+}
+
+/**
+ * @brief Whether there is room for the arc of a hop: headroom, and no wall over the flight.
+ *
+ * @param self the bot
+ * @param hor_dir horizontal direction of travel, unit length
+ * @param speed horizontal speed
+ * @return true if the traces find nothing in the way
+ */
+static qbool bunny_hop_room(gedict_t *self, vec3_t hor_dir, float speed)
+{
+	float reach = max(128, speed * 0.4f); // about the rise to the top of the arc
+	float *org_ptr = self->s.v.origin;
+	int i;
+
+	// a jump peaks 45 units up, and the head is 32 above the origin
+	traceline(PASSVEC3(org_ptr), org_ptr[0], org_ptr[1], org_ptr[2] + 80, true, self);
+	if (g_globalvars.trace_fraction < 1)
+	{
+		return false;
+	}
+
+	for (i = 0; i < 2; ++i)
+	{
+		float z = org_ptr[2] + i * 40;
+
+		traceline(org_ptr[0], org_ptr[1], z, org_ptr[0] + hor_dir[0] * reach,
+					org_ptr[1] + hor_dir[1] * reach, z, true, self);
+		if (g_globalvars.trace_fraction < 1)
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
+/**
+ * @brief Jumps again on landing, so that ground friction never slows the bot: a bunnyhop.
+ *
+ * Called every frame after physics.  A bot that runs a clear, straight stretch takes up a hop
+ * now and then, and keeps on hopping from one landing to the next while the way stays clear.
+ * Between hops it lets go of jump, which the server needs before it lets a jump go off again.
+ * ApplyPhysics() air strafes on the way, so each hop gains some speed, up to bunnyhop_speed.
+ *
+ * @param self the bot
+ */
+void CheckBunnyHop(gedict_t *self)
+{
+	qbool was_hopping = self->fb.bunnyhopping;
+	vec3_t hor_dir;
+	float speed;
+	float chance;
+
+	if (false == ((int)self->s.v.flags & FL_ONGROUND))
+	{
+		// keep the state through the flight, but water ends it
+		self->fb.bunnyhopping &= (self->s.v.waterlevel < 2);
+
+		return;
+	}
+
+	self->fb.bunnyhopping = false;
+
+	if ((self->fb.skill.bunnyhop <= 0) || (false != self->fb.jumping) || ISDEAD(self)
+			|| (false != intermission_running) || (false == bunny_hop_path_allows(self)))
+	{
+		return;
+	}
+
+	speed = bunny_hop_speed_allows(self, hor_dir);
+	if (speed <= 0)
+	{
+		return;
+	}
+
+	// once hopping, a keen bot carries on: else it takes one up a few times a second at most
+	chance = was_hopping ? (0.6f + 0.4f * self->fb.skill.bunnyhop)
+			: (2 * self->fb.skill.bunnyhop * g_globalvars.frametime);
+	if ((g_random() >= chance) || (false == bunny_hop_room(self, hor_dir, speed)))
+	{
+		return;
+	}
+
+	SetJumpFlag(self, true, "BunnyHop");
+	self->fb.bunnyhopping = true;
+}
+
 #endif

@@ -395,6 +395,30 @@ void UpdateGoal(gedict_t *self)
 		return;
 	}
 
+	if (isCTF())
+	{
+		gedict_t *ctf_goal = BotCTFGoal(self);
+
+		self->s.v.goalentity = NUM_FOR_EDICT(ctf_goal ? ctf_goal : world);
+		self->fb.goal_refresh_time = g_globalvars.time + 0.25;
+		self->fb.goal_respawn_time = 0;
+		self->fb.old_linked_marker = NULL;
+		self->fb.state &= ~(RUNAWAY | WAIT);
+		self->fb.bot_evade = false;
+		if (ctf_goal && (ctf_goal->ct == ctPlayer) && !SameTeam(self, ctf_goal))
+		{
+			if (self->s.v.enemy != NUM_FOR_EDICT(ctf_goal))
+			{
+				ClearLookObject(self);
+			}
+
+			self->s.v.enemy = NUM_FOR_EDICT(ctf_goal);
+			self->fb.enemy_time = g_globalvars.time + 0.25;
+		}
+
+		return;
+	}
+
 	self->fb.best_goal_score = 0;
 	self->fb.best_goal = NULL;
 	self->fb.goal_enemy_repel = self->fb.goal_enemy_desire = 0;

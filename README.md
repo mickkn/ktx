@@ -31,6 +31,29 @@ You can find the prebuilt binaries on [this download page][ktx-builds].
 
 For more detailed information we suggest looking at the [nQuake server][nquake-linux], which uses **[MVDSV][mvdsv]** and **[KTX][ktx]** as **QuakeWorld** server.
 
+## CTF bots
+
+Build with `BOT_SUPPORT` enabled and put the map's waypoint file at
+`bots/maps/<mapname>.bot` in the KTX game directory. CTF uses the existing `.bot`
+format; routes must cover both flag bases and the paths between them. Use the
+waypoint editor (`k_fb_options 2`) and `botcmd save` to create routing for maps
+without a waypoint file.
+
+Enable bots with `botcmd enable` (reloads the map), then add bots:
+
+```text
+botcmd addbot 10 red defend
+botcmd addbot 10 blue attack
+```
+
+The arguments are skill, team, and role. Omitting the role defaults to attack;
+omitting the team balances bots between red and blue. Defenders guard their flag,
+hunt its carrier when stolen, and return it when dropped. Attackers steal the
+enemy flag or escort a teammate carrying it. All flag-carrying bots head home to
+capture, recovering their own flag first if necessary. Flag interactions require
+an active match or practice mode. Grappling-hook navigation is not supported;
+waypoint routes must be traversable without it.
+
 ## Contributing
 
 After cloning the repository, install the pre-commit hook to ensure consistent line endings and trailing newlines:
@@ -38,6 +61,10 @@ After cloning the repository, install the pre-commit hook to ensure consistent l
 ```bash
 pre-commit install
 ```
+
+The CTF bot goal tests can be built with `cmake -B build -DBOT_TESTS=ON`,
+then `cmake --build build --target bot_ctf_test` and
+`ctest --test-dir build -R bot_ctf_goals --output-on-failure`.
 
 ## Building binaries
 

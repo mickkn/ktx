@@ -427,6 +427,11 @@ static void CustomiseFrogbotMap(void)
 			}
 			else if ((int)ent->s.v.flags & FL_ITEM)
 			{
+				if (BotCTFIsFlag(ent))
+				{
+					continue;
+				}
+
 				PlaceItemFB(ent);
 			}
 		}
@@ -453,7 +458,7 @@ void LoadMap(void)
 	// Need to do this anyway, otherwise teleporters will be broken
 	CreateItemMarkers();
 
-	if (!(isRACE() || isCTF()) && deathmatch)
+	if (!isRACE() && deathmatch)
 	{
 		// If we have a .bot file, use that
 		if (LoadBotRoutingFromFile())
@@ -485,6 +490,20 @@ void LoadMap(void)
 
 qbool FrogbotsCheckMapSupport(void)
 {
+	if (map_supported && isCTF())
+	{
+		gedict_t *red = ez_find(world, "item_flag_team1");
+		gedict_t *blue = ez_find(world, "item_flag_team2");
+
+		if (!red || !blue || !LocateMarker(red->s.v.oldorigin)
+				|| !LocateMarker(blue->s.v.oldorigin))
+		{
+			G_sprint(self, PRINT_HIGH, "CTF bots require flags and waypoints near both bases\n");
+
+			return false;
+		}
+	}
+
 	if (!map_supported && self)
 	{
 		G_sprint(self, 2, "Map %s not supported for bots\n", mapname);
