@@ -37,6 +37,9 @@
 #define CC_TF_ACTIVATE_DROP				2048
 #define CC_TF_ACTIVATE_SOLID			8192
 
+/* spawnflag of a door that stays as it is until it is used again */
+#define CC_TF_DOOR_TOGGLE				32
+
 /* goal_activation of items */
 #define CC_TF_ITEM_GLOW					1
 #define CC_TF_ITEM_SLOW					2
@@ -295,6 +298,7 @@ void tf_act_on_goal(gedict_t *goal, int action, gedict_t *ap, qbool bonus);
 void tf_detpack_hits_goal(gedict_t *detpack, gedict_t *ent, gedict_t *owner);
 void tf_spanner_hits_goal(gedict_t *player, gedict_t *ent);
 void tf_timer_think(void);
+qbool tf_opens_before_match(gedict_t *ent);
 void tf_trigger_fired(gedict_t *ent, gedict_t *ap);
 void tf_refresh_items(gedict_t *player);
 void tf_give_powerups_while_carried(gedict_t *player, gedict_t *item);

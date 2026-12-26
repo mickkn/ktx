@@ -112,7 +112,7 @@ void multi_use(void)
 void multi_touch(void)
 {
 	// #practice mode#
-	if (!k_practice && (match_in_progress != 2))
+	if (!k_practice && (match_in_progress != 2) && !tf_opens_before_match(self))
 	{
 		return;
 	}

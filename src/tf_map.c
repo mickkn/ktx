@@ -7,6 +7,8 @@
 
 #include "g_local.h"
 
+char *G_NewString(const char *string);
+
 float T_Heal(gedict_t *e, float healamount, float ignore);
 
 #define CC_TF_ITEM_LINGER		120
@@ -1089,6 +1091,44 @@ void tf_timer_think(void)
 }
 
 /**
+ * @brief Whether a trigger or button works before the match, so that players can leave their spawn.
+ *
+ * Only one that does nothing but open doors which close again does: the match
+ * has to start with the map as it was.
+ *
+ * @param ent the trigger or button
+ * @return whether it works
+ */
+qbool tf_opens_before_match(gedict_t *ent)
+{
+	gedict_t *door = world;
+	qbool found = false;
+
+	if (!isTF() || match_in_progress || cvar("k_freeze"))
+	{
+		return false;
+	}
+
+	if (strnull(ent->target) || !strnull(ent->killtarget) || (ent->wait < 0))
+	{
+		return false;
+	}
+
+	while ((door = find(door, FOFS(targetname), ent->target)))
+	{
+		if (strneq(door->classname, "door") || (door->wait < 0)
+				|| ((int)door->s.v.spawnflags & CC_TF_DOOR_TOGGLE))
+		{
+			return false;
+		}
+
+		found = true;
+	}
+
+	return found;
+}
+
+/**
  * @brief Do what a door, a button or another trigger does to goals.
  * @param ent the trigger
  * @param ap who set it off
@@ -1737,6 +1777,57 @@ static qbool tf_wrong_skill(void)
 }
 
 /**
+ * @brief Find the model a goal or item asks for, as maps get the path wrong in many ways.
+ *
+ * Some ask for "models/flag.mdl", "/progs/flag.mdl" or "progs\\Flag.MDL". What isn't
+ * found as it is gets looked for in progs, in lower case. If it isn't there
+ * either, items look like a flag and packs like a backpack, so that they can be seen.
+ *
+ * @param name the model the map asks for
+ * @param is_item whether it is for an item
+ * @return the model to use
+ */
+static char *tf_find_model(char *name, qbool is_item)
+{
+	char path[MAX_QPATH] = "progs/";
+	int start = strlen(path);
+	int len = start;
+	char *from;
+
+	// the server may find a file with a backslash, but the clients' downloads don't
+	if ((name[0] == '*') || (!strchr(name, '\\') && can_exec(name)))
+	{
+		return name;
+	}
+
+	for (from = name; *from; from++)
+	{
+		if ((*from == '/') || (*from == '\\') || (*from == ' '))
+		{
+			len = start; // only what follows is the name of the file
+		}
+		else if (len < (int)sizeof(path) - 1)
+		{
+			path[len++] = ((*from >= 'A') && (*from <= 'Z')) ? (*from - 'A' + 'a') : *from;
+		}
+	}
+
+	path[len] = 0;
+
+	if (can_exec(path))
+	{
+		return G_NewString(path);
+	}
+
+	if (is_item)
+	{
+		return tf_asset(tfxFlag);
+	}
+
+	return strstr(path, "pack") ? "progs/backpack.mdl" : name;
+}
+
+/**
  * @brief Set up what goals and items have in common, for the entity "self".
  */
 static void tf_setup_goal(void)
@@ -1758,6 +1849,7 @@ static void tf_setup_goal(void)
 
 	if (!strnull(self->mdl))
 	{
+		self->mdl = tf_find_model(self->mdl, tf_is_item(self));
 		trap_precache_model(self->mdl);
 	}
 
@@ -1869,10 +1961,6 @@ void tf_spawn_item(void)
 	if (strnull(self->mdl))
 	{
 		self->mdl = "progs/w_s_key.mdl";
-	}
-	else if (streq(self->mdl, "progs/tf_flag.mdl"))
-	{
-		self->mdl = tf_asset(tfxFlag);
 	}
 
 	tf_setup_goal();

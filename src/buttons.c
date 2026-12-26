@@ -66,7 +66,7 @@ void button_fire(void)
 {
 	if (!k_practice) // #practice mode#
 	{
-		if (match_in_progress != 2)
+		if ((match_in_progress != 2) && !tf_opens_before_match(self))
 		{
 			return;
 		}
@@ -99,7 +99,7 @@ void button_use(void)
 void button_touch(void)
 {
 	// #practice mode#
-	if (!k_practice && (match_in_progress != 2))
+	if (!k_practice && (match_in_progress != 2) && !tf_opens_before_match(self))
 	{
 		return;
 	}
