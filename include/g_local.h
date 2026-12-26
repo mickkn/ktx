@@ -165,7 +165,8 @@ typedef enum
 	gtDuel,
 	gtTeam,
 	gtFFA,
-	gtCTF
+	gtCTF,
+	gtTF
 } gameType_t;
 
 typedef enum
@@ -184,7 +185,11 @@ typedef enum
 	um2on2on2,
 	um3on3on3,
 	um4on4on4,
-	umXonX
+	umXonX,
+	umWipeout,
+	umCarena,
+	umTot,
+	umFortress
 } UserModes_t;
 
 typedef enum
@@ -237,6 +242,8 @@ typedef enum
 
 } deathType_t;
 #undef DEATHTYPE
+
+#include "tf_local.h"
 
 // g_cmd.c
 
@@ -769,6 +776,7 @@ void execute_rules_reset(void);
 #define UM_3ON3ON3	( 1<<9  ) // `0000 0000 0000 0000 0000 0010 0000 0000` = 512
 #define UM_4ON4ON4	( 1<<10 ) // `0000 0000 0000 0000 0000 0100 0000 0000` = 1024
 #define UM_XONX	    ( 1<<11 ) // `0000 0000 0000 0000 0000 1000 0000 0000` = 2048
+#define UM_TF	    ( 1<<12 ) // `0000 0000 0000 0000 0001 0000 0000 0000` = 4096
 #define UM_RACEMODE ( 1<<31 ) // `1000 0000 0000 0000 0000 0000 0000 0000` =
 
 typedef struct usermode_s
@@ -1139,6 +1147,7 @@ extern int k_lastvotedmap;	// last voted map, used for agree command?
 extern int k_ctf_custom_models;	// use or not custom models
 extern int k_allowed_free_modes; // reflect appropriate cvar - but changed only at map load
 #ifdef CTF_RELOADMAP
+extern qbool k_tf;				// is Team Fortress active, set up at map load
 extern qbool k_ctf;			// is ctf was active at map load
 #endif
 // }

@@ -1590,7 +1590,7 @@ qbool isDuel(void)
 
 qbool isTeam(void)
 {
-	return ((k_mode == gtTeam) ? true : false);
+	return (((k_mode == gtTeam) || (k_mode == gtTF)) ? true : false);
 }
 
 int tp_num(void)
@@ -1941,6 +1941,14 @@ void ReScores(void)
 
 			}
 		}
+	}
+
+	if (isTF() && k_showscores)
+	{
+		// goals score, not frags
+		k_scores1 = tf_team_score(cvar_string("_k_team1"));
+		k_scores2 = tf_team_score(cvar_string("_k_team2"));
+		k_scores3 = tf_team_score(cvar_string("_k_team3"));
 	}
 
 	ed_scores1 = NULL;

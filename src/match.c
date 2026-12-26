@@ -296,6 +296,11 @@ void EndMatch(float skip_log)
 
 	remove_projectiles();
 
+	if (isTF())
+	{
+		tf_print_scores(NULL);
+	}
+
 	// s: zero the flag
 	k_sudden_death = 0;
 
@@ -1121,14 +1126,14 @@ void SM_PrepareShowscores(void)
 	char *team2 = "";
 	char *team3 = "";
 
-	if (k_matchLess && !isCTF()) // skip this in matchLess mode, unless CTF matchless (otherwise causes unlimited overtime because "sc" is always = 0 in CheckOvertime())
+	if (k_matchLess && !isCTF() && !isTF()) // skip this in matchLess mode, unless CTF or TF matchless (otherwise causes unlimited overtime because "sc" is always = 0 in CheckOvertime())
 	{
 		return;
 	}
 
 	if (((!isTeam() && !isCTF())
 			|| ((CountRTeams() != 2) && (CountRTeams() != 3)))
-			&& !(isCTF() && k_matchLess)) // we need 2 ready teams, unless CTF matchless
+			&& !((isCTF() || isTF()) && k_matchLess)) // we need 2 ready teams, unless CTF or TF matchless
 	{
 		return;
 	}
@@ -1240,6 +1245,11 @@ void StartMatch(void)
 	trap_executecmd(); // <- this really needed
 
 	first_rl_taken = false; // no one took rl yet
+
+	if (isTF())
+	{
+		tf_match_start();
+	}
 
 	SM_PrepareMap(); // remove/add some items from map regardind with dmm and game mode
 
@@ -1828,6 +1838,12 @@ qbool isCanStart(gedict_t *s, qbool forceMembersWarn)
 
 	// no limits in RA
 	if (isRA())
+	{
+		return true;
+	}
+
+	// in matchless Team Fortress players come and go, and choose their team once they are in
+	if (isTF() && k_matchLess)
 	{
 		return true;
 	}
@@ -2855,6 +2871,13 @@ void PlayerReady(qbool startIdlebot)
 
 			return;
 		}
+	}
+
+	if (isTF() && (self->tf.playerclass == tfcNone))
+	{
+		G_sprint(self, 2, "Choose a %s and a %s first\n", redtext("team"), redtext("class"));
+
+		return;
 	}
 
 	// do not allow empty team in team mode, because it cause problems

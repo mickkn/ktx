@@ -136,6 +136,13 @@ void SP_func_ctf_wall(void)
 
 void SP_item_tfgoal(void)
 {
+	if (isTF())
+	{
+		tf_spawn_item();
+
+		return;
+	}
+
 	// NOTE: team_no inverted for flags!!!
 
 	if (self->team_no == TF_TEAM_RED)
@@ -158,6 +165,13 @@ void SP_item_tfgoal(void)
 
 void SP_info_player_teamspawn(void)
 {
+	if (isTF())
+	{
+		tf_spawn_teamspawn();
+
+		return;
+	}
+
 	if (self->team_no == TF_TEAM_RED)
 	{
 		self->classname = "info_player_team1";

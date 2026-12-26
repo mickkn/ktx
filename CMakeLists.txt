@@ -10,6 +10,7 @@ set(CMAKE_COLOR_DIAGNOSTICS ON)
 # CMake option for bot support, we check it below and add C preprocessor directive if required.
 option(BOT_SUPPORT "Build with bot support" ON)
 option(BOT_TESTS "Build CTF bot goal tests" OFF)
+option(TF_TESTS "Build Team Fortress damage tests" OFF)
 # Option for FTE extensions. We also have some basic support for FTE which does not controlled by this setting.
 # This is en example and extensions unused for now, so its turned off by default. Also turning it ON makes binary incompatibe with MVDSV.
 option(FTESV "Build with FTE extensions support" OFF)
@@ -142,6 +143,18 @@ set(SRC_COMMON
 	"${DIR_SRC}/stats_xml.c"
 	"${DIR_SRC}/subs.c"
 	"${DIR_SRC}/teamplay.c"
+	"${DIR_SRC}/tf_class.c"
+	"${DIR_SRC}/tf_combat.c"
+	"${DIR_SRC}/tf_commands.c"
+	"${DIR_SRC}/tf_demoman.c"
+	"${DIR_SRC}/tf_engineer.c"
+	"${DIR_SRC}/tf_grenades.c"
+	"${DIR_SRC}/tf_items.c"
+	"${DIR_SRC}/tf_main.c"
+	"${DIR_SRC}/tf_map.c"
+	"${DIR_SRC}/tf_spy.c"
+	"${DIR_SRC}/tf_status.c"
+	"${DIR_SRC}/tf_weapons.c"
 	"${DIR_SRC}/triggers.c"
 	"${DIR_SRC}/vip.c"
 	"${DIR_SRC}/vote.c"
@@ -230,6 +243,18 @@ if(BOT_SUPPORT AND BOT_TESTS)
 	target_include_directories(bot_ctf_test PRIVATE include)
 	target_compile_definitions(bot_ctf_test PRIVATE BOT_SUPPORT=1)
 	add_test(NAME bot_ctf_goals COMMAND bot_ctf_test)
+endif()
+
+if(TF_TESTS)
+	enable_testing()
+	add_executable(tf_combat_test tools/tests/tf_combat_test.c src/tf_combat.c)
+	set_target_properties(tf_combat_test PROPERTIES C_STANDARD 17 C_STANDARD_REQUIRED ON)
+	target_include_directories(tf_combat_test PRIVATE include)
+	target_compile_definitions(tf_combat_test PRIVATE $<$<BOOL:${BOT_SUPPORT}>:BOT_SUPPORT=1>)
+	if(UNIX)
+		target_link_libraries(tf_combat_test PRIVATE m)
+	endif()
+	add_test(NAME tf_combat COMMAND tf_combat_test)
 endif()
 
 # Build QVM tools if needed.

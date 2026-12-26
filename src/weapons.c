@@ -253,6 +253,13 @@ void W_FireAxe(void)
 	vec3_t source, dest;
 	vec3_t org;
 
+	if (isTF())
+	{
+		tf_melee();
+
+		return;
+	}
+
 	antilag_lagmove_all_hitscan(self);
 
 	WS_Mark(self, wpAXE);
@@ -2301,6 +2308,13 @@ void W_SetCurrentAmmo(void)
 	int items;
 	float old_currentammo = self->s.v.currentammo;
 
+	if (isTF())
+	{
+		tf_set_weapon();
+
+		return;
+	}
+
 // { get out of any weapon firing states
 
 	if ((self->think == (func_t)player_stand1) || (self->think == (func_t)player_run))
@@ -3481,6 +3495,13 @@ void W_WeaponFrame(void)
 	if (self->wreg_attack) // client simulate +attack via "cmd wreg" feature
 	{
 		self->s.v.button0 = true;
+	}
+
+	if (isTF())
+	{
+		tf_weapon_frame();
+
+		return;
 	}
 
 	if (isRACE())

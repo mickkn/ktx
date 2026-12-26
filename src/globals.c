@@ -63,6 +63,8 @@ int k_matchLess_idle_warn;
 gameType_t k_mode;				// game type: DUEL, TP, FFA
 int k_lastvotedmap;				// last voted map, used for agree command?
 
+qbool k_tf;						// is Team Fortress active, set up at map load
+
 // { CTF
 int k_ctf_custom_models;		// if server has flag/grapple models you can enable them here
 // http://www.quakeworld.us/ult/ctf/pak0.pak  (only 300kb)

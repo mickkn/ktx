@@ -1401,6 +1401,10 @@ qbool CanConnect(void)
 		{
 			// do nothing here
 		}
+		else if (isTF())
+		{
+			// do nothing here, the team is chosen later
+		}
 		else if ((isTeam() || isCTF()))
 		{
 			// don't allow if no ghost or player with team as for self
@@ -1454,7 +1458,7 @@ qbool CanConnect(void)
 	}
 
 	// don't allow empty team in any case
-	if (tp_num() && strnull(getteam(self)) && !isCA())
+	if (tp_num() && strnull(getteam(self)) && !isCA() && !isTF())
 	{
 		G_sprint(self, 2, "Match in progress,\n"
 					"Set your team before connecting\n"
@@ -1517,7 +1521,7 @@ qbool CanConnect(void)
 			qbool teamEqual = streq(getteam(self), getteam(p));
 
 			// check teams only for team mode
-			if ((isTeam() || isCTF()) && !teamEqual && !isCa)
+			if ((isTeam() || isCTF()) && !teamEqual && !isCa && !isTF())
 			{
 				G_sprint(self, 2, "Please join your old team and reconnect\n");
 
@@ -1633,7 +1637,8 @@ qbool CanConnect(void)
  */
 qbool Prediction_ClientReady(gedict_t *p)
 {
-	return IsAntilag1() && iKey(p, "csqcactive");
+	// the client knows nothing of the weapons and speeds of Team Fortress
+	return !isTF() && IsAntilag1() && iKey(p, "csqcactive");
 }
 
 qbool WeaponPrediction_SendEntity(int sendflags)
@@ -2099,6 +2104,11 @@ void ClientConnect(void)
 		}
 	}
 
+	if (isTF())
+	{
+		tf_client_connect(self);
+	}
+
 	SendSpecInfo(NULL, self); // get all spectator info
 
 	self->antilag_data = antilag_create_player(self);
@@ -2190,7 +2200,11 @@ void PutClientInServer(void)
 // paustime is set by teleporters to keep the player from moving a while
 	self->pausetime = 0;
 
-	if (isHoonyModeAny() && (spot = HM_choose_spawn_point(self)))
+	if (isTF() && (spot = tf_select_spawn(self)))
+	{
+		// Nothing more to do
+	}
+	else if (isHoonyModeAny() && (spot = HM_choose_spawn_point(self)))
 	{
 		// Nothing more to do
 	}
@@ -2358,6 +2372,27 @@ void PutClientInServer(void)
 			self->s.v.solid = SOLID_SLIDEBOX;
 		}
 		setorigin(self, PASSVEC3(self->s.v.origin));
+
+		return;
+	}
+
+	if (isTF())
+	{
+		tf_put_client(spot);
+
+		if (self->tf.playerclass != tfcNone)
+		{
+			teleport_player(self, self->s.v.origin, self->s.v.angles, tele_flags);
+		}
+
+		g_globalvars.msg_entity = EDICT_TO_PROG(self);
+		WriteByte(MSG_ONE, 38 /*svc_updatestatlong*/);
+		WriteByte(MSG_ONE, 18 /*STAT_MATCHSTARTTIME*/);
+		WriteLong(MSG_ONE, g_matchstarttime);
+
+#ifdef BOT_SUPPORT
+		BotClientEntersEvent(self, spot);
+#endif
 
 		return;
 	}
@@ -2916,6 +2951,11 @@ void PlayerDeathThink(void)
 		}
 	}
 
+	if (isTF() && tf_respawn_denied(self))
+	{
+		return;
+	}
+
 // { autospawn
 	respawn_time = (cvar("k_midair") || cvar("k_instagib")) ? 2 : 5;
 
@@ -3370,6 +3410,11 @@ void ClientDisconnect(void)
 		sound(self, CHAN_BODY, "player/tornoff2.wav", 1, ATTN_NONE);
 
 		MakeGhost();
+	}
+
+	if (isTF() && (self->ct == ctPlayer))
+	{
+		tf_client_disconnect(self);
 	}
 
 	DropRune();
@@ -4316,6 +4361,11 @@ void PlayerPreThink(void)
 		return;
 	}
 
+	if (isTF())
+	{
+		tf_player_pre_think(self);
+	}
+
 // brokenankle included here
 	if (self->s.v.button2 || self->brokenankle)
 	{
@@ -4332,7 +4382,7 @@ void PlayerPreThink(void)
 		SetVector(self->s.v.velocity, 0, 0, 0);
 	}
 
-	if ((WeaponTime(self->client_time) > self->attack_finished) && (self->s.v.currentammo == 0)
+	if (!isTF() && (WeaponTime(self->client_time) > self->attack_finished) && (self->s.v.currentammo == 0)
 			&& (self->s.v.weapon != IT_AXE) && (self->s.v.weapon != IT_HOOK))
 	{
 		self->s.v.weapon = W_BestWeapon();
@@ -4608,6 +4658,11 @@ void CheckLightEffects(void)
 
 	// well, EF_xxx may originate from different sources, check it all
 	if (self->ctf_flag & CTF_FLAG)
+	{
+		dim = true;
+	}
+
+	if (isTF() && ((self->tf.item_effects & CC_TF_CARRY_GLOW) || self->tf.flames))
 	{
 		dim = true;
 	}
@@ -4911,6 +4966,11 @@ void PlayerPostThink(void)
 		return;
 	}
 
+	if (isTF())
+	{
+		tf_player_post_think(self);
+	}
+
 	if (self->s.v.deadflag)
 	{
 		return;
@@ -4984,7 +5044,7 @@ void PlayerPostThink(void)
 	}
 
 	// disable weapon prediction when tracking another player
-	if (self->trackent)
+	if (self->trackent || isTF())
 	{
 		self->client_predflags = PRDFL_FORCEOFF;
 	}
@@ -5026,7 +5086,8 @@ void PlayerPostThink(void)
 				self->s.v.velocity[0] * self->s.v.velocity[0]
 						+ self->s.v.velocity[1] * self->s.v.velocity[1]);
 
-		if (!match_in_progress && !match_over && !k_captains && !k_matchLess && !isHoonyModeAny())
+		if (!match_in_progress && !match_over && !k_captains && !k_matchLess && !isHoonyModeAny()
+				&& !isTF())
 		{
 			if (iKey(self, "kf") & KF_SPEED)
 			{
@@ -5659,6 +5720,11 @@ void ClientObituary(gedict_t *targ, gedict_t *attacker)
 	else if (attacker->ct == ctPlayer)
 	{
 		attacker->kills += 1;
+	}
+
+	if (isTF() && tf_obituary(targ, attacker))
+	{
+		return;
 	}
 
 // { !!! THIS TELEFRAGS TYPES DOES'T HANDLE TEAM KILLS I DUNNO WHY !!!

@@ -136,7 +136,7 @@ void Spawn_DefMapChecker(float timeout)
 		ent_remove(e);
 	}
 
-	if (k_matchLess && !isCTF()) // no defmap in matchLess mode, unless CTF
+	if (k_matchLess && !isCTF() && !isTF()) // no defmap in matchLess mode, unless CTF or TF
 	{
 		return;
 	}
@@ -322,6 +322,12 @@ void SP_worldspawn(void)
 		trap_precache_sound("rune/rune22.wav");
 		trap_precache_sound("rune/rune3.wav");
 		trap_precache_sound("rune/rune4.wav");
+	}
+
+	if (isTF())
+	{
+		tf_level_init();
+		tf_precache();
 	}
 
 	if (cvar("k_instagib_custom_models")) // precache if custom models actived in config, even if instagib not yet activated
@@ -1092,6 +1098,19 @@ void FirstFrame(void)
 	// private games
 	RegisterCvarEx("k_privategame", "0");                 // whether it is currently on or off
 	RegisterCvarEx("k_privategame_default", "0");         // what to set it to when resetting map
+	// Team Fortress
+	RegisterCvarEx("k_tf_teamplay", "21"); // damage to team-mates, see README.md
+	RegisterCvar("k_tf_respawn_delay"); // seconds the dead have to wait, 0 leaves it to the map
+	RegisterCvar("k_tf_limit_scout"); // most of this class in a team, 0 for no limit, -1 for none
+	RegisterCvar("k_tf_limit_sniper"); // most of this class in a team, 0 for no limit, -1 for none
+	RegisterCvar("k_tf_limit_soldier"); // most of this class in a team, 0 for no limit, -1 for none
+	RegisterCvar("k_tf_limit_demoman"); // most of this class in a team, 0 for no limit, -1 for none
+	RegisterCvar("k_tf_limit_medic"); // most of this class in a team, 0 for no limit, -1 for none
+	RegisterCvar("k_tf_limit_hwguy"); // most of this class in a team, 0 for no limit, -1 for none
+	RegisterCvar("k_tf_limit_pyro"); // most of this class in a team, 0 for no limit, -1 for none
+	RegisterCvar("k_tf_limit_spy"); // most of this class in a team, 0 for no limit, -1 for none
+	RegisterCvar("k_tf_limit_engineer"); // most of this class in a team, 0 for no limit, -1 for none
+
 	RegisterCvarEx("k_privategame_voteable", "0"); // if set, players can vote for private games (require logins)
 	RegisterCvarEx("k_privategame_allow_specs", "1"); // set the server to allow unauthed spectators
 	RegisterCvarEx("k_privategame_force_reconnect", "1"); // when voting for private game, kick unauthed players
@@ -1155,6 +1174,7 @@ void FirstFrame(void)
 #ifdef CTF_RELOADMAP
 	k_ctf = (cvar("k_mode") == gtCTF); // emulate CTF is active so FixRules is silent
 #endif
+	k_tf = (cvar("k_mode") == gtTF); // likewise
 
 	if (matchless_was_forced)
 	{
@@ -1162,6 +1182,8 @@ void FirstFrame(void)
 	}
 
 	FixRules();
+
+	k_tf = (k_mode == gtTF); // finally decide whether Team Fortress is active
 
 #ifdef CTF_RELOADMAP
 	k_ctf = (k_mode == gtCTF); // finaly decide is ctf active or not
@@ -1182,6 +1204,11 @@ void SecondFrame(void)
 	LocationInitialise();
 
 	HM_restore_spawns();
+
+	if (isTF())
+	{
+		tf_level_spawned();
+	}
 }
 
 void CheckSvUnlock(void)
@@ -1284,6 +1311,14 @@ void FixCTFItems(void)
 		changelevel(mapname);
 	}
 #endif
+
+	if ((old_k_mode != k_mode) && ((old_k_mode == gtTF) || (k_mode == gtTF)))
+	{
+		old_k_mode = k_mode;
+		changelevel(mapname); // the entities of the map mean something else in Team Fortress
+
+		return;
+	}
 
 	if (match_in_progress)
 	{
@@ -1662,6 +1697,11 @@ void FixRules(void)
 		cvar_fset("k_mode", (float)(k_mode = gtTeam));
 	}
 
+	if ((k_mode == gtTF) && !(k_allowed_free_modes & UM_TF))
+	{
+		cvar_fset("k_mode", (float)(k_mode = gtTeam));
+	}
+
 	if (coop)
 	{
 		// if we are in coop, then deathmatch should be 0
@@ -1700,8 +1740,8 @@ void FixRules(void)
 
 	if (k_matchLess)
 	{
-		// matchless mode MUST be FFA or CTF
-		if (!isFFA() && !isCTF())
+		// matchless mode MUST be FFA, CTF or Team Fortress
+		if (!isFFA() && !isCTF() && (k_mode != gtTF))
 		{
 			trap_cvar_set_float("k_mode", (float)(k_mode = gtFFA));
 		}
@@ -1711,7 +1751,7 @@ void FixRules(void)
 		}
 
 		// matchless mode should have teamplay set to 0 unless coop or CTF.
-		if (teamplay && !coop && !isCTF())
+		if (teamplay && !coop && !isCTF() && (k_mode != gtTF))
 		{
 			trap_cvar_set_float("teamplay", (teamplay = 0));
 		}

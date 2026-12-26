@@ -109,6 +109,11 @@ void button_touch(void)
 		return;
 	}
 
+	if (isTF() && ((self->tfm.goal_activation & CC_TF_ACTIVATE_SPANNER) || ISDEAD(other) || !tf_can_use(self, other)))
+	{
+		return;
+	}
+
 	self->s.v.enemy = EDICT_TO_PROG(other);
 
 #ifdef BOT_SUPPORT

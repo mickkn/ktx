@@ -449,6 +449,7 @@ const char CD_NODESC[] = "no desc";
 #define CD_10ON10			"10 on 10 settings"
 #define CD_FFA				"FFA settings"
 #define CD_CTF				"CTF settings"
+#define CD_FORTRESS			"Team Fortress settings"
 #define CD_PRACTICE			"toggle practice mode"
 #define CD_WP_RESET			"clear weapon stats"
 #define CD_PLS_WP_STATS		"start print weapon stats"
@@ -823,6 +824,7 @@ cmd_t cmds[] =
 	{ "wipeout", 					DEF(UserMode), 					15, 		CF_PLAYER | CF_SPC_ADMIN | CF_PARAMS, 									CD_WIPEOUT },
 	{ "carena", 					DEF(UserMode), 					16, 		CF_PLAYER | CF_SPC_ADMIN | CF_PARAMS, 									CD_CARENA },
 	{ "tot", 					DEF(UserMode), 					17, 		CF_PLAYER | CF_SPC_ADMIN | CF_PARAMS, 									CD_TOT },
+	{ "fortress", 					DEF(UserMode), 					18, 		CF_PLAYER | CF_SPC_ADMIN | CF_PARAMS, 									CD_FORTRESS },
 
 	{ "practice", 					TogglePractice, 				0, 			CF_PLAYER | CF_SPC_ADMIN, 												CD_PRACTICE },
 	{ "wp_reset", 					Wp_Reset, 						0, 			CF_PLAYER, 																CD_WP_RESET },
@@ -4416,6 +4418,22 @@ const char _XonX_um_init[] =
 	"k_mode 2\n"
 ;
 
+const char fortress_um_init[] =
+	"coop 0\n"						// no coop
+	"maxclients 32\n"				// allow up to 32 players
+	"k_maxclients 32\n"				// allow up to 32 players
+	"timelimit 30\n"				// 30 minute rounds
+	"fraglimit 0\n"					// goals decide, not frags
+	"teamplay 2\n"					// k_tf_teamplay has the details
+	"deathmatch 3\n"				// weapons wont stay on pickup
+	"k_pow 1\n"						// use powerups
+	"k_membercount 1\n"				// minimum number of players in each team
+	"k_lockmin 1\n"					// minimum number of teams
+	"k_lockmax 4\n"					// maximum number of teams
+	"k_overtime 0\n"				// a draw is a draw
+	"k_mode 5\n"
+;
+
 const char ffa_um_init[] =
 //	"coop 0\n"						// NO WE CAN'T DO IT SO, FFA MATCHLESS USED IN COOP MODE
 	"maxclients 26\n"				// some limit
@@ -4551,6 +4569,7 @@ usermode um_list[] =
 	{ "wipeout", 	"Wipeout", 				wipeout_um_init, 	UM_4ON4,	 0 },
 	{ "ca", 		"Clan Arena", 			carena_um_init, 	UM_4ON4,	 0 },
 	{ "tot", 		"Tribe of Tjernobyl", 			tot_um_init, 	UM_FFA,	 0 },
+	{ "fortress", 	"Team Fortress", 		fortress_um_init, 	UM_TF,		 0 },
 };
 
 int um_cnt = sizeof(um_list) / sizeof(um_list[0]);
@@ -4730,6 +4749,11 @@ void UserMode(float umode)
 		}
 
 		return;
+	}
+
+	if (isTF() != ((um_list[(int)umode].um_flags & UM_TF) != 0))
+	{
+		skip_fixrules = 2; // the map is about to be reloaded
 	}
 
 #ifdef CTF_RELOADMAP
@@ -9529,6 +9553,7 @@ void ListGameModes(void)
 		"wipeout",
 		"yawnmode",
 		"totmode",
+		"fortress",
 	};
 	int i, j;
 

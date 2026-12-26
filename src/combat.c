@@ -542,6 +542,13 @@ void T_Damage(gedict_t *targ, gedict_t *inflictor, gedict_t *attacker, float dam
 	damage_attacker = attacker;
 	damage_inflictor = inflictor;
 
+	if (isTF())
+	{
+		tf_damage(targ, inflictor, attacker, damage);
+
+		return;
+	}
+
 	attackerteam = getteam(attacker);
 	targteam = getteam(targ);
 

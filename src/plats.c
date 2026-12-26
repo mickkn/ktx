@@ -139,6 +139,11 @@ void plat_center_touch(void)
 		return;
 	}
 
+	if (isTF() && !tf_can_use(PROG_TO_EDICT(self->s.v.enemy), other))
+	{
+		return;
+	}
+
 	self = PROG_TO_EDICT(self->s.v.enemy);
 #ifdef BOT_SUPPORT
 	BotPlatformTouched(self, other);

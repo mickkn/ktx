@@ -275,6 +275,13 @@ void SP_item_health(void)
 
 void health_touch(void)
 {
+	if (isTF())
+	{
+		tf_health_touch();
+
+		return;
+	}
+
 	if (other->ct != ctPlayer)
 	{
 		return;
@@ -434,6 +441,13 @@ void armor_touch(void)
 	int bit = 0;
 	char *playername;
 	itemName_t armorType = itNONE;
+
+	if (isTF())
+	{
+		tf_armor_touch();
+
+		return;
+	}
 
 	if (ISDEAD(other))
 	{
@@ -812,6 +826,13 @@ void weapon_touch(void)
 	int weapon_time = k_freshteams ? cvar("k_freshteams_weapon_time") : 30;
 	char *playername;
 
+	if (isTF())
+	{
+		tf_weapon_touch();
+
+		return;
+	}
+
 	if (ISDEAD(other))
 	{
 		return;
@@ -1189,6 +1210,13 @@ void ammo_touch(void)
 	qbool freshteams_fast_ammo = (cvar("k_freshteams") && cvar("k_freshteams_fast_ammo"));
 	gedict_t *stemp;
 	char *playername;
+
+	if (isTF())
+	{
+		tf_ammo_touch();
+
+		return;
+	}
 
 	if (ISDEAD(other))
 	{

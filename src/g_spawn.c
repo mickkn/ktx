@@ -188,6 +188,148 @@ field_t fields[] =
 	{ NULL }
 };
 
+/**
+ * Fields that only Team Fortress reads. They come before fields[], and other
+ * modes that load a map of Team Fortress do not see them.
+ */
+static field_t s_tf_fields[] =
+{
+	{ "goal_no", FOFS(tfm.goal_no), F_INT },
+	{ "group_no", FOFS(tfm.group_no), F_INT },
+	{ "goal_group", FOFS(tfm.goal_group), F_INT },
+	{ "goal_state", FOFS(tfm.goal_state), F_INT },
+	{ "goal_activation", FOFS(tfm.goal_activation), F_INT },
+	{ "g_a", FOFS(tfm.goal_activation), F_INT },
+	{ "goal_effects", FOFS(tfm.goal_effects), F_INT },
+	{ "g_e", FOFS(tfm.goal_effects), F_INT },
+	{ "goal_result", FOFS(tfm.goal_result), F_INT },
+	{ "goal_results", FOFS(tfm.goal_result), F_INT },
+	{ "g_r", FOFS(tfm.goal_result), F_INT },
+	{ "playerclass", FOFS(tfm.playerclass), F_INT },
+	{ "items_allowed", FOFS(tfm.items_allowed), F_INT },
+	{ "has_item_from_group", FOFS(tfm.has_item_from_group), F_INT },
+	{ "h_i_g", FOFS(tfm.has_item_from_group), F_INT },
+	{ "hasnt_item_from_group", FOFS(tfm.hasnt_item_from_group), F_INT },
+	{ "hn_i_g", FOFS(tfm.hasnt_item_from_group), F_INT },
+	{ "if_goal_is_active", FOFS(tfm.if_goal_active), F_INT },
+	{ "if_goal_is_inactive", FOFS(tfm.if_goal_inactive), F_INT },
+	{ "if_goal_is_removed", FOFS(tfm.if_goal_removed), F_INT },
+	{ "if_group_is_active", FOFS(tfm.if_group_active), F_INT },
+	{ "if_group_is_inactive", FOFS(tfm.if_group_inactive), F_INT },
+	{ "if_group_is_removed", FOFS(tfm.if_group_removed), F_INT },
+	{ "if_item_has_moved", FOFS(tfm.if_item_moved), F_INT },
+	{ "if_item_hasnt_moved", FOFS(tfm.if_item_not_moved), F_INT },
+	{ "else_goal", FOFS(tfm.else_goal), F_INT },
+	{ "activate_goal_no", FOFS(tfm.activate_goal_no), F_INT },
+	{ "activate_group_no", FOFS(tfm.activate_group_no), F_INT },
+	{ "inactivate_goal_no", FOFS(tfm.inactivate_goal_no), F_INT },
+	{ "inactivate_group_no", FOFS(tfm.inactivate_group_no), F_INT },
+	{ "remove_goal_no", FOFS(tfm.remove_goal_no), F_INT },
+	{ "rv_g", FOFS(tfm.remove_goal_no), F_INT },
+	{ "restore_goal_no", FOFS(tfm.restore_goal_no), F_INT },
+	{ "rs_g", FOFS(tfm.restore_goal_no), F_INT },
+	{ "remove_group_no", FOFS(tfm.remove_group_no), F_INT },
+	{ "rv_gr", FOFS(tfm.remove_group_no), F_INT },
+	{ "restore_group_no", FOFS(tfm.restore_group_no), F_INT },
+	{ "rs_gr", FOFS(tfm.restore_group_no), F_INT },
+	{ "return_item_no", FOFS(tfm.return_item_no), F_INT },
+	{ "remove_item_group", FOFS(tfm.remove_item_group), F_INT },
+	{ "r_i_g", FOFS(tfm.remove_item_group), F_INT },
+	{ "remove_spawnpoint", FOFS(tfm.remove_spawnpoint), F_INT },
+	{ "remove_spawngroup", FOFS(tfm.remove_spawngroup), F_INT },
+	{ "restore_spawnpoint", FOFS(tfm.restore_spawnpoint), F_INT },
+	{ "restore_spawngroup", FOFS(tfm.restore_spawngroup), F_INT },
+	{ "all_active", FOFS(tfm.all_active), F_INT },
+	{ "last_impulse", FOFS(tfm.last_impulse), F_INT },
+	{ "increase_team1", FOFS(tfm.increase_team[0]), F_INT },
+	{ "increase_team2", FOFS(tfm.increase_team[1]), F_INT },
+	{ "increase_team3", FOFS(tfm.increase_team[2]), F_INT },
+	{ "increase_team4", FOFS(tfm.increase_team[3]), F_INT },
+	{ "lives", FOFS(tfm.lives), F_INT },
+	{ "armorclass", FOFS(tfm.armorclass), F_INT },
+	{ "ammo_medikit", FOFS(tfm.ammo_medikit), F_INT },
+	{ "ammo_detpack", FOFS(tfm.ammo_detpack), F_INT },
+	{ "no_grenades_1", FOFS(tfm.no_grenades[0]), F_INT },
+	{ "no_grenades_2", FOFS(tfm.no_grenades[1]), F_INT },
+	{ "maxammo_shells", FOFS(tfm.maxammo[0]), F_INT },
+	{ "ammo_shells", FOFS(s.v.ammo_shells), F_FLOAT },
+	{ "a_s", FOFS(s.v.ammo_shells), F_FLOAT },
+	{ "maxammo_nails", FOFS(tfm.maxammo[1]), F_INT },
+	{ "ammo_nails", FOFS(s.v.ammo_nails), F_FLOAT },
+	{ "a_n", FOFS(s.v.ammo_nails), F_FLOAT },
+	{ "maxammo_rockets", FOFS(tfm.maxammo[2]), F_INT },
+	{ "ammo_rockets", FOFS(s.v.ammo_rockets), F_FLOAT },
+	{ "a_r", FOFS(s.v.ammo_rockets), F_FLOAT },
+	{ "maxammo_cells", FOFS(tfm.maxammo[3]), F_INT },
+	{ "ammo_cells", FOFS(s.v.ammo_cells), F_FLOAT },
+	{ "a_c", FOFS(s.v.ammo_cells), F_FLOAT },
+	{ "impulse", FOFS(s.v.impulse), F_FLOAT },
+	{ "items", FOFS(s.v.items), F_FLOAT },
+	{ "armortype", FOFS(s.v.armortype), F_FLOAT },
+	{ "armorvalue", FOFS(s.v.armorvalue), F_FLOAT },
+	{ "frags", FOFS(s.v.frags), F_FLOAT },
+	{ "pausetime", FOFS(pausetime), F_FLOAT },
+	{ "search_time", FOFS(search_time), F_FLOAT },
+	{ "attack_finished", FOFS(attack_finished), F_FLOAT },
+	{ "pain_finished", FOFS(pain_finished), F_FLOAT },
+	{ "distance", FOFS(distance), F_FLOAT },
+	{ "invincible_finished", FOFS(invincible_finished), F_FLOAT },
+	{ "invisible_finished", FOFS(invisible_finished), F_FLOAT },
+	{ "super_damage_finished", FOFS(super_damage_finished), F_FLOAT },
+	{ "radsuit_finished", FOFS(radsuit_finished), F_FLOAT },
+	{ "axhitme", FOFS(axhitme), F_FLOAT },
+	{ "delay_time", FOFS(tfm.delay_time), F_FLOAT },
+	{ "goal_min", FOFS(tfm.goal_min), F_VECTOR },
+	{ "goal_max", FOFS(tfm.goal_max), F_VECTOR },
+	{ "owned_by", FOFS(tfm.owned_by), F_INT },
+	{ "mdl", FOFS(mdl), F_LSTRING },
+	{ "netname", FOFS(netname), F_LSTRING },
+	{ "deathtype", FOFS(tfm.deathmsg), F_LSTRING },
+	{ "broadcast", FOFS(tfm.broadcast), F_LSTRING },
+	{ "b_b", FOFS(tfm.broadcast), F_LSTRING },
+	{ "team_broadcast", FOFS(tfm.team_broadcast), F_LSTRING },
+	{ "b_t", FOFS(tfm.team_broadcast), F_LSTRING },
+	{ "non_team_broadcast", FOFS(tfm.non_team_broadcast), F_LSTRING },
+	{ "b_n", FOFS(tfm.non_team_broadcast), F_LSTRING },
+	{ "owners_team_broadcast", FOFS(tfm.owners_team_broadcast), F_LSTRING },
+	{ "b_o", FOFS(tfm.owners_team_broadcast), F_LSTRING },
+	{ "netname_broadcast", FOFS(tfm.netname_broadcast), F_LSTRING },
+	{ "n_b", FOFS(tfm.netname_broadcast), F_LSTRING },
+	{ "netname_team_broadcast", FOFS(tfm.netname_team_broadcast), F_LSTRING },
+	{ "n_t", FOFS(tfm.netname_team_broadcast), F_LSTRING },
+	{ "netname_non_team_broadcast", FOFS(tfm.netname_non_team_broadcast), F_LSTRING },
+	{ "n_n", FOFS(tfm.netname_non_team_broadcast), F_LSTRING },
+	{ "netname_owners_team_broadcast", FOFS(tfm.netname_owners_broadcast), F_LSTRING },
+	{ "n_o", FOFS(tfm.netname_owners_broadcast), F_LSTRING },
+	{ "team_drop", FOFS(tfm.team_drop), F_LSTRING },
+	{ "d_t", FOFS(tfm.team_drop), F_LSTRING },
+	{ "non_team_drop", FOFS(tfm.non_team_drop), F_LSTRING },
+	{ "d_n", FOFS(tfm.non_team_drop), F_LSTRING },
+	{ "netname_team_drop", FOFS(tfm.netname_team_drop), F_LSTRING },
+	{ "d_n_t", FOFS(tfm.netname_team_drop), F_LSTRING },
+	{ "netname_non_team_drop", FOFS(tfm.netname_non_team_drop), F_LSTRING },
+	{ "d_n_n", FOFS(tfm.netname_non_team_drop), F_LSTRING },
+	{ "team_str_home", FOFS(tfm.team_str_home), F_LSTRING },
+	{ "t_s_h", FOFS(tfm.team_str_home), F_LSTRING },
+	{ "non_team_str_home", FOFS(tfm.non_team_str_home), F_LSTRING },
+	{ "n_s_h", FOFS(tfm.non_team_str_home), F_LSTRING },
+	{ "team_str_moved", FOFS(tfm.team_str_moved), F_LSTRING },
+	{ "t_s_m", FOFS(tfm.team_str_moved), F_LSTRING },
+	{ "non_team_str_moved", FOFS(tfm.non_team_str_moved), F_LSTRING },
+	{ "n_s_m", FOFS(tfm.non_team_str_moved), F_LSTRING },
+	{ "team_str_carried", FOFS(tfm.team_str_carried), F_LSTRING },
+	{ "t_s_c", FOFS(tfm.team_str_carried), F_LSTRING },
+	{ "non_team_str_carried", FOFS(tfm.non_team_str_carried), F_LSTRING },
+	{ "n_s_c", FOFS(tfm.non_team_str_carried), F_LSTRING },
+	{ "display_item_status1", FOFS(tfm.display_item[0]), F_INT },
+	{ "display_item_status2", FOFS(tfm.display_item[1]), F_INT },
+	{ "display_item_status3", FOFS(tfm.display_item[2]), F_INT },
+	{ "display_item_status4", FOFS(tfm.display_item[3]), F_INT },
+	{ "ex_skill_min", FOFS(tfm.ex_skill_min), F_INT },
+	{ "ex_skill_max", FOFS(tfm.ex_skill_max), F_INT },
+	{ NULL }
+};
+
 typedef struct
 {
 	char *name;
@@ -336,6 +478,9 @@ void SP_info_monster_start(void);
 void SP_item_tfgoal(void);
 void SP_info_player_teamspawn(void);
 void SP_i_p_t(void);
+void SP_info_tfgoal(void);
+void SP_info_tfgoal_timer(void);
+void SP_info_tfdetect(void);
 
 // Races
 void SP_race_route_start(void);
@@ -465,11 +610,16 @@ spawn_t spawns[] =
 	{ "info_player_team1_deathmatch", 	SUB_Null },
 	{ "info_player_team2_deathmatch", 	SUB_Null },
 //
-// TF -- well, we does not support TF but require it for loading TF map as CTF map.
+// TF -- also used for loading TF map as CTF map.
 //
 	{ "item_tfgoal", 					SP_item_tfgoal }, // FLAG
 	{ "info_player_teamspawn", 			SP_info_player_teamspawn }, // red/blue team player spawns.
 	{ "i_p_t", 							SP_i_p_t }, // same as "info_player_teamspawn".
+	{ "info_tfgoal", 					SP_info_tfgoal },
+	{ "i_t_g", 							SP_info_tfgoal }, // same as "info_tfgoal".
+	{ "info_tfgoal_timer", 				SP_info_tfgoal_timer },
+	{ "i_t_t", 							SP_info_tfgoal_timer }, // same as "info_tfgoal_timer".
+	{ "info_tfdetect", 					SP_info_tfdetect },
 
 //not used ents
 /*QUAKED info_null (0 0.5 0) (-4 -4 -4) (4 4 4)
@@ -611,14 +761,13 @@ char* G_NewString(const char *string)
  in a gentity
  ===============
  */
-static void G_ParseField(const char *key, const char *value, gedict_t *ent)
+static qbool G_ParseFieldFrom(field_t *f, const char *key, const char *value, gedict_t *ent)
 {
-	field_t *f;
 	byte *b;
 	float v;
 	vec3_t vec;
 
-	for (f = fields; f->name; f++)
+	for (; f->name; f++)
 	{
 		if (!Q_stricmp(f->name, key))
 		{
@@ -672,11 +821,24 @@ static void G_ParseField(const char *key, const char *value, gedict_t *ent)
 					break;
 			}
 
-			return;
+			return true;
 		}
 	}
 
-	G_Printf("unknown field: %s\n", key);
+	return false;
+}
+
+static void G_ParseField(const char *key, const char *value, gedict_t *ent)
+{
+	if (isTF() && G_ParseFieldFrom(s_tf_fields, key, value, ent))
+	{
+		return;
+	}
+
+	if (!G_ParseFieldFrom(fields, key, value, ent))
+	{
+		G_Printf("unknown field: %s\n", key);
+	}
 }
 
 /*

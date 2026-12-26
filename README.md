@@ -54,6 +54,40 @@ capture, recovering their own flag first if necessary. Flag interactions require
 an active match or practice mode. Grappling-hook navigation is not supported;
 waypoint routes must be traversable without it.
 
+## Team Fortress
+
+The `fortress` mode plays like Team Fortress 2.9 on existing Team Fortress maps such as `2fort5`.
+The code is KTX's own and comes without maps, models or sounds of Team Fortress.
+
+To offer it, add 4096 to `k_allowed_free_modes` (8191 allows all modes). Players then switch to it with
+`fortress`, which reloads the map. `set k_defmode fortress` starts the server with it. For a matchless server
+use `set k_mode 5` in `configs/usermodes/matchless/default.cfg`.
+
+If the original Team Fortress files are in the game directory (for example as `pak0.pak`), their models and
+sounds are used. Without them stock Quake ones take their place. Files are looked up when a map loads.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `k_tf_teamplay` | 21 | Damage to team-mates, a bit mask: 2 halves and 4 cancels bullets and the like, 8 halves and 16 cancels explosions and fire |
+| `k_tf_respawn_delay` | 0 | Seconds the dead have to wait; 0 leaves it to the map |
+| `k_tf_limit_<class>` | 0 | Most players of a class in a team; 0 for no limit, -1 to forbid it. Classes: `scout`, `sniper`, `soldier`, `demoman`, `medic`, `hwguy`, `pyro`, `spy`, `engineer` |
+
+Everyone picks a team and a class from menus before getting ready. Clients get these aliases to bind:
+
+| For | Aliases |
+| --- | --- |
+| Everyone | `changeteam`, `changeclass`, a class name such as `medic`, `+gren1`, `+gren2`, `special`, `reload`, `discard`, `dropammo`, `dropitems`, `saveme`, `id`, `inv`, `flaginfo`, `showtf`, `showclasses`, `lastweapon` |
+| Scout | `autoscan`, `scan`, `scansound`, `scanf`, `scane` |
+| Sniper | `autozoom`, `zoomtoggle` |
+| Demoman | `detpipe`, `det5`, `det20`, `det50` |
+| Medic | `medikit` |
+| Spy | `disguise`, `feign`, `sfeign` |
+| Engineer | `build`, `detsentry`, `detdispenser` |
+
+`special` does what suits the class. Zooming changes `fov`; use `setinfo tf_fov <fov>` if yours isn't 90.
+
+Bots join as soldiers but know nothing of classes, buildings or goals.
+
 ## Contributing
 
 After cloning the repository, install the pre-commit hook to ensure consistent line endings and trailing newlines:
@@ -65,6 +99,9 @@ pre-commit install
 The CTF bot goal tests can be built with `cmake -B build -DBOT_TESTS=ON`,
 then `cmake --build build --target bot_ctf_test` and
 `ctest --test-dir build -R bot_ctf_goals --output-on-failure`.
+
+The Team Fortress damage tests are built with `-DTF_TESTS=ON`; their target is `tf_combat_test` and
+their test `tf_combat`.
 
 ## Building binaries
 

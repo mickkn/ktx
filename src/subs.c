@@ -412,8 +412,14 @@ void SUB_UseTargets(void)
 		t->message = self->message;
 		t->killtarget = self->killtarget;
 		t->target = self->target;
+		t->tfm = self->tfm;
 
 		return;
+	}
+
+	if (isTF())
+	{
+		tf_trigger_fired(self, activator);
 	}
 
 //

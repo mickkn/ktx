@@ -267,6 +267,11 @@ qbool ClientUserInfoChanged(int after)
 		infokey(self, "name", self->netname, CLIENT_NAME_LEN);
 		return false;
 	}
+	if (isTF() && !after && tf_refuse_userinfo(self, arg_1, arg_2))
+	{
+		return true;
+	}
+
 	if (streq("team", arg_1))
 	{
 		return FixPlayerTeam(arg_2);

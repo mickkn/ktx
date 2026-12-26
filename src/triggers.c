@@ -137,6 +137,11 @@ void multi_touch(void)
 		}
 	}
 
+	if (isTF() && (ISDEAD(other) || !tf_can_use(self, other)))
+	{
+		return;
+	}
+
 	self->s.v.enemy = EDICT_TO_PROG(other);
 	multi_trigger();
 }
@@ -745,6 +750,11 @@ void teleport_touch(void)
 		return;
 	}
 
+	if (isTF() && !tf_can_use(self, other))
+	{
+		return;
+	}
+
 	if (isRA() && !isWinner(other) && !isLoser(other))
 	{
 		return;
@@ -1079,6 +1089,11 @@ void hurt_touch(void)
 		return;
 	}
 
+	if (isTF() && !tf_can_use(self, other))
+	{
+		return;
+	}
+
 	self->s.v.solid = SOLID_NOT;
 	other->deathtype = dtTRIGGER_HURT;
 	T_Damage(other, self, self, self->dmg);
@@ -1119,6 +1134,10 @@ void trigger_push_touch(void)
 		other->s.v.velocity[0] = self->speed * self->s.v.movedir[0] * 10;
 		other->s.v.velocity[1] = self->speed * self->s.v.movedir[1] * 10;
 		other->s.v.velocity[2] = self->speed * self->s.v.movedir[2] * 10;
+	}
+	else if (isTF() && !tf_can_use(self, other))
+	{
+		return;
 	}
 	else if (ISLIVE(other))
 	{

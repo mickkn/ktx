@@ -1165,7 +1165,15 @@ void PlayerDie(void)
 
 	self->s.v.modelindex = modelindex_player;	// don't use eyes
 
-	DropBackpack();
+	if (isTF())
+	{
+		tf_death(self);
+		tf_drop_pack(self);
+	}
+	else
+	{
+		DropBackpack();
+	}
 
 	self->weaponmodel = "";
 	if (vw_enabled)

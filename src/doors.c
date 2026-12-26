@@ -246,6 +246,11 @@ void door_trigger_touch(void)
 
 	self->attack_finished = g_globalvars.time + 1;
 
+	if (isTF() && ((other->ct != ctPlayer) || !tf_can_use(PROG_TO_EDICT(self->s.v.owner), other)))
+	{
+		return;
+	}
+
 	activator = other;
 
 	self = PROG_TO_EDICT(self->s.v.owner);
@@ -305,6 +310,11 @@ void door_touch(void)
 
 	PROG_TO_EDICT(self->s.v.owner)->attack_finished = g_globalvars.time + 2;
 	msg = PROG_TO_EDICT(self->s.v.owner)->message;
+
+	if (isTF() && self->s.v.items && !tf_can_use(PROG_TO_EDICT(self->s.v.owner), other))
+	{
+		return;
+	}
 
 	if (msg && msg[0])
 	{

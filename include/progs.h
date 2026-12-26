@@ -24,6 +24,7 @@
  */
 
 #include "progdefs.h"
+#include "tf.h"
 
 #define MAX_ROUTE_NODES		20 // max race checkpoints per race (including start and finish checkpoints)
 #define MAX_ROUTES			20 // max race route per map
@@ -1358,6 +1359,10 @@ typedef struct gedict_s
 	float mover_ltime;			// the least ltime a handed-off mover is due by the next frame; see UpdateMoverSendNeeded()
 	qbool mover_stalled;		// it fell behind, and is told again once it keeps up
 // }
+
+// Team Fortress
+	tf_state_t tf;							// player or entity of the mode
+	tf_map_t tfm;							// what the map says about the entity
 } gedict_t;
 
 typedef enum
